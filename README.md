@@ -1,92 +1,133 @@
-<!-- 
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# basic_logger_file
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/guides/libraries/writing-package-pages). 
+[![pub package](https://img.shields.io/pub/v/basic_logger_file.svg)](https://pub.dev/packages/basic_logger_file)
+[![likes](https://img.shields.io/pub/likes/basic_logger_file)](https://pub.dev/packages/basic_logger_file)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/huanguan1978/basic_logger_file/blob/main/LICENSE)
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-library-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/developing-packages). 
--->
+A lightweight, high-performance file output logger extension for [basic_logger](https://pub.dev/packages/basic_logger). 
 
-BasicLogger is a fast, extensible, simple and lightweight logging tool for Dart and Flutter.
+Works seamlessly across both **pure Dart** (CLI tools, server-side backends) and **Flutter** applications on any non-web platform with `dart:io` support (**Android, iOS, Linux, macOS, and Windows**).
+
+---
 
 ## Features
 
-FileOutputLogger adds file logging to BasicLogger for Android, iOS, Linux, macOS, and Windows.
+- 🎯 **Pure Dart & Flutter Ready**: Zero Flutter SDK dependency. Runs anywhere `dart:io` is supported—standalone CLI tools, backend servers (Serverpod, Dart Frog, Shelf), and Flutter desktop/mobile apps.
+- 📅 **Daily Log Rotation**: Automatically rotates log files daily using date stamps (e.g., `YYYY-MM-DD.log`).
+- ⚡ **Buffered Asynchronous I/O**: Batches log records in memory before writing to disk to minimize I/O overhead.
+- 🗂 **Categorization & Filtering**: Supports custom file extensions (e.g., `_sql.log`), target directories, and logger name filtering.
+- 🪶 **Minimal Dependencies**: Depends only on `basic_logger`. Drops direct dependencies on `package:path` (via built-in `joinPath`) and `package:logging` (via `basic_logger/logging.dart`), eliminating version conflicts and bloat.
+- 🛠 **Built-in `joinPath`**: Lightweight, cross-platform path joining helper—no need to pull in `package:path` for simple path operations.
 
-## Getting started
+---
+
+## Getting Started
+
+Add the dependency to your project:
 
 ```shell
-  dart pub add basic_logger_file
+dart pub add basic_logger_file
+# or for Flutter
+flutter pub add basic_logger_file
 ```
-```shell
-  flutter pub add basic_logger_file
-```
+
+---
 
 ## Usage
 
-Include short and useful examples for package users. Add longer examples to `/example` folder. 
+### Quick Start
 
 ```dart
+import 'package:basic_logger/basic_logger.dart';
+import 'package:basic_logger/logging.dart';
+import 'package:basic_logger_file/basic_logger_file.dart';
+
+void main() {
   Logger.root.level = Level.ALL;
   final basicLogger = BasicLogger('main');
 
-  // attach file log, bufferSize default 10
+  // Attach FileOutputLogger (default bufferSize: 100)
   basicLogger.attachLogger(FileOutputLogger(basicLogger.name));
 
-  // output to all attach instance
+  // Output to all attached loggers
   basicLogger.info('hello world');
-  
-  // output buffer to all attach instance, not include detach instance
+
+  // Manually flush memory buffer to disk when needed
   basicLogger.output();
 
-  // output
-  // 2024-10-15 03:03:21.114721 [INFO] main: hello world
+  // Written to ./YYYY-MM-DD.log:
+  // 2026-11-05 10:15:30.123 [INFO] main: hello world
+}
 ```
 
+---
 
-## Additional information
+## Configuration & Options
 
-- FileOutputLogger, specify output file path
+### `FileOutputLogger` Parameters
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `parentName` | `String` | *(required)* | Name of the parent logger to listen to. |
+| `selfname` | `String` | `'file'` | Name identifier for this file logger instance. |
+| `selfonly` | `bool` | `false` | If `true`, captures only records emitted directly by this logger. |
+| `dir` | `String` | `'.'` | Output directory for log files. |
+| `ext` | `String` | `'.log'` | Custom file extension (e.g., `_error.log`). |
+| `bufferSize` | `int` | `100` | Number of records to buffer before auto-flushing to disk. |
+
+### Examples
+
+#### 1. Custom Directory & Flutter Integration
+
+Use with `path_provider` in Flutter and the built-in `joinPath` utility:
 
 ```dart
-    var logPath = './logs/';
-    /*
-    // In Flutter, use the path_provider, get the current application's documents directory.
-    final appDocDir = await getApplicationDocumentsDirectory();
-    logPath = '${appDocDir.path}/logs/';
-    */
-    if(!Directory(logPath).existsSync()){
-        Directory(logPath).createSync(recursive: true);
-    }
-    basicLogger.attachLogger(FileOutputLogger(
-        basicLogger.name,
-        dir: './logs/',
-    ));
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:basic_logger_file/basic_logger_file.dart';
+
+final appDocDir = await getApplicationDocumentsDirectory();
+final logDir = joinPath(appDocDir.path, 'logs');
+
+// Ensure directory exists (createSync is idempotent)
+Directory(logDir).createSync(recursive: true);
+
+basicLogger.attachLogger(FileOutputLogger(
+  basicLogger.name,
+  dir: logDir,
+));
 ```
 
-- FileOutputLogger, specify output buffer size
+#### 2. Custom Buffer Size
 
 ```dart
-  // buffering allows you to write files multiple times instead of writing files once
-  basicLogger.attachLogger(FileOutputLogger(
-    basicLogger.name,
-    bufferSize: 100,
-  ));
-
-  // output and clear buffer
-  basicLogger.output();
+basicLogger.attachLogger(FileOutputLogger(
+  basicLogger.name,
+  bufferSize: 200, // Flushes to disk every 200 records
+));
 ```
 
-- FileOutputLogger, specify output categorization
+#### 3. Log Categorization by Extension
 
 ```dart
-  // allow custom log extensions via `ext` parameter for log categorization.
-  basicLogger.attachLogger(FileOutputLogger(
-    basicLogger.name,
-    ext: '_sql.log',
-  ));
+// Generates: YYYY-MM-DD_sql.log
+basicLogger.attachLogger(FileOutputLogger(
+  basicLogger.name,
+  ext: '_sql.log',
+));
+```
+
+---
+
+## Utility: `joinPath`
+
+This package exports a standalone `joinPath` helper so you don't need to add `package:path` for simple path joining:
+
+```dart
+import 'package:basic_logger_file/basic_logger_file.dart';
+
+// Automatically handles separators across POSIX and Windows:
+final path1 = joinPath('logs', 'app.log');  // 'logs/app.log' or r'logs\app.log'
+final path2 = joinPath('logs/', 'app.log'); // 'logs/app.log' (no duplicate slashes)
+final path3 = joinPath('.', 'app.log');     // 'app.log'
 ```

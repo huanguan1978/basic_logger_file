@@ -47,7 +47,7 @@ final class FileOutputLogger extends OutputLogger {
     for (LogRecord log in _buffer) {
       bufs.add(format(log));
     }
-    final logfile = path.join(
+    final logfile = joinPath(
         _dir, '${DateTime.now().toLocal().toString().substring(0, 10)}$_ext');
     return unawaited(File(logfile)
         .writeAsString(bufs.join(), mode: FileMode.writeOnlyAppend)

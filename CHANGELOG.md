@@ -1,3 +1,8 @@
+## 0.1.4
+
+- chore: upgrade `basic_logger` to `^0.2.6` and import `logging` indirectly via `basic_logger/logging.dart`.
+- refactor: replace `package:path` dependency with lightweight, exported `joinPath` helper function.
+
 ## 0.1.3
 
 - perf: use conditional constructor termination to share a unified data type while bypassing redundant base-class logic during inheritance.
