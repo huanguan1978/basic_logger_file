@@ -1,3 +1,8 @@
+## 0.1.5
+
+- Add `basic_logger` re-export library.
+- Handle asynchronous file output errors with `onError` and retain failed batches.
+
 ## 0.1.4
 
 - chore: upgrade `basic_logger` to `^0.2.6` and import `logging` indirectly via `basic_logger/logging.dart`.

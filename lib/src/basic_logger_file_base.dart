@@ -6,7 +6,9 @@ final class FileOutputLogger extends OutputLogger {
   int _bufferSize = 10;
   String _dir = '';
   String _ext = '';
+  bool _isWriting = false;
   late final String __logName;
+  final void Function(Object error, StackTrace stackTrace)? onError;
 
   FileOutputLogger(
     String parentName, {
@@ -15,6 +17,7 @@ final class FileOutputLogger extends OutputLogger {
     String dir = '.',
     String ext = '.log',
     int bufferSize = 100,
+    this.onError,
   }) : super(parentName, selfname: selfname, listening: false) {
     _bufferSize = bufferSize;
     _dir = dir;
@@ -42,18 +45,35 @@ final class FileOutputLogger extends OutputLogger {
   /// output LogRecord form buffer
   @override
   void output([LogRecord? record]) {
-    if (_buffer.isEmpty) return;
-    final bufs = <String>[];
-    for (LogRecord log in _buffer) {
-      bufs.add(format(log));
-    }
+    if (_buffer.isEmpty || _isWriting) return;
+
+    _isWriting = true;
+    final batch = List<LogRecord>.of(_buffer);
+    _buffer.clear();
+    final content = batch.map(format).join();
     final logfile = joinPath(
-        _dir, '${DateTime.now().toLocal().toString().substring(0, 10)}$_ext');
-    return unawaited(File(logfile)
-        .writeAsString(bufs.join(), mode: FileMode.writeOnlyAppend)
-        .whenComplete(() {
-      _buffer.clear();
-      bufs.clear();
-    }));
+      _dir,
+      '${DateTime.now().toLocal().toString().substring(0, 10)}$_ext',
+    );
+
+    unawaited(
+      Directory(_dir)
+          .create(recursive: true)
+          .then(
+            (_) => File(
+              logfile,
+            ).writeAsString(content, mode: FileMode.writeOnlyAppend),
+          )
+          .then<void>((_) => _isWriting = false)
+          .catchError((Object error, StackTrace stackTrace) {
+        _isWriting = false;
+        _buffer.insertAll(0, batch);
+        try {
+          onError?.call(error, stackTrace);
+        } catch (_) {
+          // Error handlers must not break subsequent logging attempts.
+        }
+      }),
+    );
   }
 }

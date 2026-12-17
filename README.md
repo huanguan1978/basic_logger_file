@@ -38,8 +38,7 @@ flutter pub add basic_logger_file
 ### Quick Start
 
 ```dart
-import 'package:basic_logger/basic_logger.dart';
-import 'package:basic_logger/logging.dart';
+import 'package:basic_logger_file/basic_logger.dart';
 import 'package:basic_logger_file/basic_logger_file.dart';
 
 void main() {
@@ -74,6 +73,43 @@ void main() {
 | `dir` | `String` | `'.'` | Output directory for log files. |
 | `ext` | `String` | `'.log'` | Custom file extension (e.g., `_error.log`). |
 | `bufferSize` | `int` | `100` | Number of records to buffer before auto-flushing to disk. |
+| `onError` | `void Function(Object, StackTrace)?` | `null` | Handles asynchronous errors while creating the directory or writing a log file. Failed batches remain buffered for retry. |
+
+When using this package, `BasicLogger`, `Logger`, and `Level` can be imported
+without declaring `basic_logger` directly:
+
+```dart
+import 'package:basic_logger_file/basic_logger.dart';
+```
+
+### Handling File Output Errors
+
+On resource-constrained devices, the system may reclaim an app's cache
+directory and log files. The next `output()` call recreates the missing
+directory before writing buffered records.
+
+Use `onError` to record an error if directory creation or file writing still
+fails. The failed batch remains buffered for the next retry:
+
+```dart
+final fileOutputLogger = FileOutputLogger(
+  basicLogger.name,
+  dir: logDirectory,
+  onError: (error, stackTrace) {
+    basicLogger.severe(
+      'File log output failed: $error',
+      error,
+      stackTrace,
+    );
+  },
+);
+```
+
+`onError` is useful for reporting reclaimed cache directories, insufficient
+storage, or file creation failures. Do not call the same
+`FileOutputLogger.output()` from the callback, as this may cause repeated
+write attempts. Keep important logs outside the system-reclaimable cache
+directory when persistence is required.
 
 ### Examples
 

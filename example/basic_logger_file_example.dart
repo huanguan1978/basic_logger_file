@@ -1,5 +1,4 @@
-import 'package:basic_logger/logging.dart';
-import 'package:basic_logger/basic_logger.dart';
+import 'package:basic_logger_file/basic_logger.dart';
 import 'package:basic_logger_file/basic_logger_file.dart';
 
 void main() {
